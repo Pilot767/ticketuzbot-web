@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Chipta kuzatuvchi</title>
+<meta name="claude:search" content="Telegram mini ilova: poyezd yoki samolyot chiptasini kuzatish uchun yo'nalish, bir nechta sana, vagon yoki klass, poyezd yoki reys raqami va narx chegarasini tanlash. Tepada O'zbekiston shaharlarining tungi xaritasi, tanlangan yo'nalish unda chiziladi. Pastda shtrix-kodli bilet ko'rinishidagi xulosa va kuzatuvlar ro'yxati.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{color-scheme:light dark;
+  --paper:light-dark(#f3f1ec,#0e1012);--card:light-dark(#ffffff,#17191c);--ink:light-dark(#121417,#ecebe6);
+  --muted:light-dark(#6b6f75,#8d9198);--rule:light-dark(#e4e1da,#25282c);--soft:light-dark(#f7f6f2,#1d2023);
+  --ground:#06291f;--ground2:#0b3a2d;--glow:#1c5a46;--line:#f2ecdf;--acc:#ff6a3d;--acc2:#ffd5c4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body.flight{--ground:#0b1440;--ground2:#14225e;--glow:#2a3f9a;--acc:#ff6a3d;--acc2:#ffd5c4}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3,.disp{font-family:Archivo,"Arial Narrow",system-ui,sans-serif;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* ---------- hero: tungi xarita ---------- */
+.hero{position:relative;color:var(--line);background:radial-gradient(120% 90% at 70% 30%,var(--ground2),var(--ground) 70%);padding:16px 16px 22px;overflow:hidden;transition:background .5s}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;z-index:2}
+.brand{font-family:Archivo,sans-serif;font-stretch:112%;font-weight:800;font-size:15px;letter-spacing:.01em;display:flex;align-items:center;gap:8px}
+.brand i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px rgba(255,106,61,.18);display:block}
+.seg{display:flex;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;color:rgba(242,236,223,.75);border-radius:999px;min-height:38px;padding:0 14px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px}
+.seg button[aria-pressed=true]{background:var(--line);color:var(--ground)}
+.seg svg{width:16px;height:16px}
+.map{display:block;width:calc(100% + 32px);margin:6px -16px 0;height:clamp(190px,52vw,300px)}
+.map .g{stroke:rgba(242,236,223,.07);stroke-width:1}
+.map .c{fill:rgba(242,236,223,.45)}
+.map .lbl{fill:rgba(242,236,223,.55);font:500 10px Inter,sans-serif}
+.map .end{fill:var(--line)}
+.map .endl{fill:var(--line);font:700 12px Archivo,sans-serif;font-stretch:110%}
+.map .halo{fill:none;stroke:var(--acc);stroke-width:1.5;opacity:.0;transform-box:fill-box;transform-origin:center;animation:ping 2.4s ease-out infinite}
+.map .rt{fill:none;stroke:var(--acc);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.6s cubic-bezier(.6,0,.2,1) forwards}
+.map .ties{fill:none;stroke:var(--acc);stroke-width:7;stroke-dasharray:1.2 5;opacity:0;animation:fade .6s 1.2s forwards}
+.map .trail{fill:none;stroke:rgba(255,106,61,.25);stroke-width:8;stroke-linecap:round;filter:blur(0)}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{to{opacity:.35}}
+@keyframes ping{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(2.4)}}
+.route-h{position:relative;z-index:2;margin-top:-6px}
+.route-h small{display:block;font-size:13px;color:rgba(242,236,223,.6);margin-bottom:6px}
+.route-h h1{font-stretch:118%;font-weight:850;font-size:clamp(30px,8.6vw,50px);line-height:1;letter-spacing:-.01em;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.route-h h1 .arr{color:var(--acc);font-stretch:100%;font-weight:600}
+.route-h p{margin:10px 0 0;font-size:14px;color:rgba(242,236,223,.7)}
+.flap{display:inline-block;animation:flip .45s cubic-bezier(.3,.7,.3,1) both;transform-origin:50% 60%}
+@keyframes flip{from{transform:rotateX(90deg);opacity:0}to{transform:none;opacity:1}}
+
+/* ---------- tabs ---------- */
+.tabs{display:flex;gap:28px;padding:0 16px;position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--rule)}
+.tabs button{border:0;background:transparent;padding:16px 0 13px;border-bottom:2px solid transparent;font-weight:600;color:var(--muted);font-size:15px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+.tabs span{font-variant-numeric:tabular-nums;color:var(--acc)}
+.pane{padding:4px 16px 0;max-width:680px;margin:0 auto}
+.pane[hidden]{display:none}
+
+/* ---------- form ---------- */
+.blk{padding:22px 0 20px;border-bottom:1px solid var(--rule)}
+.blk:last-of-type{border-bottom:0}
+.blk h2{font-stretch:105%;font-weight:750;font-size:19px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.blk h2 em{font-style:normal;font-family:Inter,sans-serif;font-size:13px;font-weight:500;color:var(--muted)}
+.blk .hint{color:var(--muted);font-size:14px;margin:4px 0 14px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);align-items:center;background:var(--card);border:1px solid var(--rule);border-radius:18px;margin-top:14px}
+.pick{position:relative;padding:12px 14px 12px}
+.pick label{display:block;font-size:12px;color:var(--muted)}
+.pick select{appearance:none;border:0;background:transparent;width:100%;font-weight:700;font-size:17px;padding:2px 0 0;min-height:30px}
+.pick+.swap+.pick{text-align:right}
+.pick+.swap+.pick select{text-align:right;text-align-last:right}
+.swap{width:40px;height:40px;border-radius:50%;border:1px solid var(--rule);background:var(--paper);display:grid;place-items:center;justify-self:center}
+.swap svg{width:18px;height:18px;transition:transform .35s}
+.swap:active svg{transform:rotate(180deg)}
+
+.strip{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 0 8px;margin:0 -16px;padding-inline:16px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.mon{flex:none;writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;padding:4px 2px;border-left:1px solid var(--rule)}
+.day{flex:none;width:52px;height:68px;border-radius:14px;border:1px solid var(--rule);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;scroll-snap-align:start;position:relative;transition:background .15s,color .15s}
+.day small{font-size:11px;color:var(--muted);font-weight:500}
+.day b{font-family:Archivo,sans-serif;font-stretch:110%;font-size:21px;font-weight:750;line-height:1}
+.day.we small{color:var(--acc)}
+.day[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.day[aria-pressed=true] small{color:var(--paper);opacity:.7}
+.day[aria-pressed=true]::after{content:"";position:absolute;bottom:7px;width:5px;height:5px;border-radius:50%;background:var(--acc)}
+
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{border:1px solid var(--rule);background:var(--card);border-radius:12px;min-height:44px;padding:0 16px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:8px}
+.opt::before{content:"";width:14px;height:14px;border-radius:4px;border:1.5px solid var(--muted);flex:none}
+.opt[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.opt[aria-pressed=true]::before{background:var(--acc);border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--card)}
+.tag{border:0;background:var(--soft);border-radius:10px;min-height:40px;padding:0 10px 0 12px;font-weight:600;display:inline-flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.tag span{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--rule);font-size:14px}
+.addrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:10px}
+input.txt{width:100%;min-height:48px;border-radius:14px;border:1px solid var(--rule);background:var(--card);padding:0 14px;font-size:16px;font-weight:600;text-transform:uppercase}
+.addrow button{border:0;border-radius:14px;background:var(--ink);color:var(--paper);padding:0 18px;font-weight:600}
+
+.price-v{font-family:Archivo,sans-serif;font-stretch:115%;font-weight:800;font-size:clamp(28px,8vw,38px);line-height:1.1;font-variant-numeric:tabular-nums;margin-top:6px}
+.price-v small{font-family:Inter,sans-serif;font-size:15px;font-weight:500;color:var(--muted);margin-left:6px}
+input[type=range]{width:100%;height:44px;background:transparent;appearance:none;margin:6px 0 0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--acc) var(--p,0%),var(--rule) var(--p,0%))}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:var(--rule)}
+input[type=range]::-moz-range-progress{height:4px;background:var(--acc)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:26px;height:26px;border-radius:50%;background:var(--card);border:2px solid var(--ink);margin-top:-11px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--card);border:2px solid var(--ink)}
+.scale{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+
+/* ---------- boarding pass ---------- */
+.pass{margin:22px 0 6px;display:grid;grid-template-columns:minmax(0,1fr) 64px;background:var(--card);border:1px solid var(--rule);border-radius:22px;overflow:hidden;position:relative}
+.pass .main{padding:18px 18px 16px;position:relative}
+.pass .main::after{content:"";position:absolute;top:10px;bottom:10px;right:0;border-right:2px dashed var(--rule)}
+.pass .hd{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.pass .hd b{color:var(--acc);font-weight:600}
+.pass .od{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:10px;margin:14px 0 16px}
+.pass .od>div:last-child{text-align:right}
+.pass .code{font-family:Archivo,sans-serif;font-stretch:120%;font-weight:850;font-size:clamp(26px,8vw,36px);line-height:1}
+.pass .nm{font-size:12px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.pass .via{width:54px;height:20px;color:var(--acc);align-self:center}
+.pass dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}
+.pass dt{font-size:11px;color:var(--muted)}
+.pass dd{margin:2px 0 0;font-weight:600;font-size:14px;overflow-wrap:anywhere}
+.pass .stub{background:var(--ground);display:flex;align-items:center;justify-content:center;transition:background .5s}
+.pass .stub svg{width:34px;height:82%}
+.pass::before,.pass::after{content:"";position:absolute;right:52px;width:24px;height:24px;border-radius:50%;background:var(--paper);border:1px solid var(--rule);z-index:2}
+.pass::before{top:-13px}.pass::after{bottom:-13px}
+.go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:14px;border:0;border-radius:16px;min-height:56px;background:var(--ink);color:var(--paper);font-weight:700;font-size:17px}
+.go i{width:8px;height:8px;border-radius:50%;background:var(--acc)}
+.go:disabled{opacity:.4}
+.err{color:var(--acc);font-weight:600;font-size:14px;min-height:20px;margin:10px 2px 0}
+
+/* ---------- watches ---------- */
+.empty{text-align:center;color:var(--muted);padding:48px 12px}
+.empty b{display:block;font-family:Archivo,sans-serif;font-stretch:110%;font-size:20px;color:var(--ink);margin-bottom:6px}
+.w{display:grid;grid-template-columns:6px minmax(0,1fr) 44px;align-items:stretch;background:var(--card);border:1px solid var(--rule);border-radius:18px;margin-top:12px;overflow:hidden;cursor:pointer}
+.w::before{content:"";background:#0b3a2d}
+.w.fl::before{background:#14225e}
+.w .b{padding:14px 14px 14px 16px}
+.w .k{font-size:12px;color:var(--muted)}
+.w h3{font-stretch:110%;font-weight:800;font-size:18px;margin-top:2px}
+.w p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.w input{width:22px;height:22px;accent-color:var(--acc);align-self:center;justify-self:center}
+.del{display:block;width:100%;margin-top:16px;border:1px solid var(--acc);border-radius:16px;min-height:52px;background:transparent;color:var(--acc);font-weight:700}
+.del:disabled{opacity:.35}
+.note{font-size:13px;color:var(--muted);text-align:center;margin:14px 0}
+@media (min-width:560px){.hero{padding:20px 24px 26px}.map{width:calc(100% + 48px);margin:6px -24px 0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.map .rt{stroke-dashoffset:0}.map .ties{opacity:.35}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="top">
+    <div class="brand"><i></i>Chipta kuzatuvchi</div>
+    <div class="seg" role="group" aria-label="Transport">
+      <button type="button" id="m-train" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 10h14M9 20l-2 2M15 20l2 2"/></svg>Poyezd</button>
+      <button type="button" id="m-flight" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 15.5v-1.7l-8-5V3.5a1.5 1.5 0 0 0-3 0v5.3l-8 5v1.7l8-2.5v5.2l-2 1.5V21l3.5-1 3.5 1v-1.3l-2-1.5V13z"/></svg>Samolyot</button>
+    </div>
+  </div>
+  <svg class="map" id="map" viewBox="0 0 400 230" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+  <div class="route-h">
+    <small id="kind-l">Poyezd yo'nalishi</small>
+    <h1 id="route-title"></h1>
+    <p id="route-sub">Joy paydo bo'lishi bilan Telegram'ga xabar keladi. Tekshiruv har 15–60 soniyada.</p>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button type="button" role="tab" id="tab-new" aria-selected="true" aria-controls="pane-new">Yangi kuzatuv</button>
+  <button type="button" role="tab" id="tab-list" aria-selected="false" aria-controls="pane-list">Kuzatuvlarim <span id="cnt"></span></button>
+</nav>
+
+<main>
+  <section class="pane" id="pane-new" role="tabpanel">
+    <div class="blk">
+      <h2>Yo'nalish</h2>
+      <div class="pair">
+        <div class="pick"><label for="from">Qayerdan</label><select id="from"></select></div>
+        <button type="button" class="swap" id="swap" aria-label="Almashtirish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg></button>
+        <div class="pick"><label for="to">Qayerga</label><select id="to"></select></div>
+      </div>
+    </div>
+
+    <div class="blk">
+      <h2>Sanalar <em id="d-count">7 tagacha</em></h2>
+      <p class="hint">Har bir sana alohida kuzatiladi.</p>
+      <div class="strip" id="dates"></div>
+    </div>
+
+    <div class="blk">
+      <h2 id="cls-title">Vagon turi <em>ixtiyoriy</em></h2>
+      <p class="hint">Tanlanmasa, hammasi kuzatiladi.</p>
+      <div class="opts" id="classes"></div>
+    </div>
+
+    <div class="blk">
+      <h2 id="trip-title">Poyezd raqami <em>ixtiyoriy</em></h2>
+      <p class="hint" id="trip-hint">Faqat ma'lum poyezdlar kerak bo'lsa.</p>
+      <div class="addrow">
+        <input class="txt" type="text" id="trip" placeholder="768F" autocomplete="off" autocapitalize="characters" maxlength="8">
+        <button type="button" id="trip-add">Qo'shish</button>
+      </div>
+      <div class="opts" id="trips"></div>
+    </div>
+
+    <div class="blk">
+      <h2>Narx chegarasi <em>bir yo'lovchi uchun</em></h2>
+      <div class="price-v" id="price-v">Farqi yo'q</div>
+      <label for="price" class="hint" style="display:block;margin:0">Surgichni suring</label>
+      <input type="range" id="price" min="0" max="1000000" step="10000" value="0">
+      <div class="scale"><span>Farqi yo'q</span><span id="price-max"></span></div>
+    </div>
+
+    <div class="pass" id="pass">
+      <div class="main">
+        <div class="hd"><span id="p-kind">Poyezd · kuzatuv</span><b id="p-n">0 sana</b></div>
+        <div class="od">
+          <div><div class="code" id="p-from">—</div><div class="nm" id="p-from-n"></div></div>
+          <svg class="via" id="p-via" viewBox="0 0 54 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></svg>
+          <div><div class="code" id="p-to">—</div><div class="nm" id="p-to-n"></div></div>
+        </div>
+        <dl>
+          <div><dt>Sanalar</dt><dd id="p-dates">—</dd></div>
+          <div><dt id="p-cls-l">Vagon</dt><dd id="p-cls">Hammasi</dd></div>
+          <div><dt>Narx</dt><dd id="p-price">Farqi yo'q</dd></div>
+        </dl>
+      </div>
+      <div class="stub"><svg id="barcode" viewBox="0 0 34 120" preserveAspectRatio="none"></svg></div>
+    </div>
+    <button type="button" class="go" id="go"><i></i><span id="go-t">Kuzatishni boshlash</span></button>
+    <p class="err" id="err" role="alert"></p>
+  </section>
+
+  <section class="pane" id="pane-list" role="tabpanel" hidden>
+    <div id="watches"></div>
+    <button type="button" class="del" id="del" disabled>Tanlanganlarni o'chirish</button>
+    <p class="note">Ro'yxat bot tugmani oxirgi yuborgan paytdagi holatni ko'rsatadi.</p>
+  </section>
+</main>
+
+<script>
+{
+const tg = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData ? window.Telegram.WebApp : null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const grp = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const money = n => n ? grp(n) + ' so\'m' : "Farqi yo'q";
+
+// Bot bilan bir xil ro'yxatlar (ticketbot/stations.py, ticketbot/bot.py CLASSES)
+// [kod, nom, qisqa kod, uzunlik, kenglik]
+const PLACES = {
+  train: [["2900000","Toshkent","TSH",69.24,41.30],["2900001","Toshkent Shimoliy","TSH",69.27,41.33],["2900002","Toshkent Janubiy","TSH",69.22,41.25],["2900700","Samarqand","SKD",66.96,39.65],["2900800","Buxoro","BHK",64.42,39.77],["2900930","Navoiy","NVI",65.38,40.10],["2900750","Qarshi","KSQ",65.79,38.86],["2900255","Termiz","TMZ",67.28,37.22],["2900720","Jizzax","JZX",67.84,40.12],["2900850","Guliston","GUL",68.78,40.49],["2900680","Andijon","AND",72.34,40.78],["2900940","Namangan","NMG",71.67,41.00],["2900920","Marg'ilon","MRG",71.72,40.47],["2900880","Qo'qon","QQN",70.94,40.53],["2900693","Pop","POP",71.11,40.87],["2900790","Urganch","URG",60.63,41.55],["2900172","Xiva","XIV",60.36,41.38],["2900970","Nukus","NUK",59.60,42.46]],
+  flight: [["TAS","Toshkent","TAS",69.28,41.26],["SKD","Samarqand","SKD",66.98,39.70],["BHK","Buxoro","BHK",64.48,39.78],["UGC","Urganch","UGC",60.64,41.58],["NCU","Nukus","NCU",59.62,42.49],["AZN","Andijon","AZN",72.29,40.73],["NMA","Namangan","NMA",71.56,40.98],["FEG","Farg'ona","FEG",71.75,40.36],["KSQ","Qarshi","KSQ",65.77,38.80],["TMJ","Termiz","TMJ",67.31,37.29],["NVI","Navoiy","NVI",65.17,40.12]]
+};
+const BIG = ["Toshkent","Samarqand","Buxoro","Nukus","Urganch","Termiz","Qarshi","Andijon"];
+const CLASSES = { train: ["O'rindiqli","Plaskartli","Kupe","SV"], flight: ["Iqtisodiy","Biznes"] };
+const PMAX = { train: 1000000, flight: 3000000 };
+const DEFAULTS = { train: ["2900000","2900700"], flight: ["TAS","UGC"] };
+const MONTHS = ["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"];
+const MON3 = ["Yan","Fev","Mar","Apr","May","Iyn","Iyl","Avg","Sen","Okt","Noy","Dek"];
+const WD = ["Ya","Du","Se","Ch","Pa","Ju","Sh"];
+const MAX_DATES = 7, DAYS_AHEAD = 60;
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const place = (k, code) => PLACES[k].find(p => p[0] === code) || [code, code, code, 66, 40];
+
+// xarita proyeksiyasi: uzunlik 58.5..73.5, kenglik 36.8..43.2
+const X = lon => 16 + (lon - 58.5) / 15 * 368;
+const Y = lat => 214 - (lat - 36.8) / 6.4 * 200;
+
+const st = { k: 'train', f: '', t: '', d: new Set(), c: new Set(), n: [], p: 0 };
+
+function readWatches() {
+  try {
+    const w = new URLSearchParams(location.search).get('w');
+    if (!w) return [];
+    const b = atob(w.replace(/-/g, '+').replace(/_/g, '/'));
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0))));
+  } catch (e) { return []; }
+}
+const watches = readWatches();
+
+function drawMap() {
+  const ps = PLACES[st.k];
+  const a = place(st.k, st.f), b = place(st.k, st.t);
+  let g = '';
+  for (let lon = 60; lon <= 73; lon += 1.5) g += `<line class="g" x1="${X(lon)}" y1="0" x2="${X(lon)}" y2="230"/>`;
+  for (let lat = 37; lat <= 43; lat += 1) g += `<line class="g" x1="0" y1="${Y(lat)}" x2="400" y2="${Y(lat)}"/>`;
+  const seen = new Set();
+  const ends = [a, b].map(p => [X(p[3]), Y(p[4])]);
+  const clear = (x, y) => ends.every(([ex, ey]) => Math.abs(x - ex) > 60 || Math.abs(y - ey) > 22);
+  const dots = ps.filter(p => !seen.has(p[1].split(' ')[0]) && seen.add(p[1].split(' ')[0])).map(p => {
+    const x = X(p[3]), y = Y(p[4]);
+    const name = p[1].split(' ')[0];
+    const label = BIG.includes(name) && clear(x, y)
+      ? `<text class="lbl" x="${x + 6}" y="${y + 3.5}">${esc(name)}</text>` : '';
+    return `<circle class="c" cx="${x}" cy="${y}" r="2"/>${label}`;
+  }).join('');
+  const x1 = X(a[3]), y1 = Y(a[4]), x2 = X(b[3]), y2 = Y(b[4]);
+  let path;
+  if (st.k === 'flight') {
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+    const lift = Math.min(70, len * 0.35);
+    path = `M${x1} ${y1} Q${mx + dy / len * lift * (dx > 0 ? -1 : 1)} ${my - Math.abs(dx / len) * lift - lift * 0.4} ${x2} ${y2}`;
+  } else {
+    const mx = (x1 + x2) / 2 + (y2 - y1) * 0.12, my = (y1 + y2) / 2 - (x2 - x1) * 0.12;
+    path = `M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}`;
+  }
+  const lab = (p, x, y, right) => `<text class="endl" x="${right ? x + 10 : x - 10}" y="${y - 8}" text-anchor="${right ? 'start' : 'end'}">${esc(p[1])}</text>`;
+  const leftFirst = x1 <= x2;
+  const vehicle = st.k === 'flight'
+    ? `<path d="M0 -1.2 L-5 -1.2 L-8 -4.5 L-9.5 -4.5 L-7.5 -1.2 L-10.5 -1.2 L-12 -3 L-13 -3 L-12 0 L-13 3 L-12 3 L-10.5 1.2 L-7.5 1.2 L-9.5 4.5 L-8 4.5 L-5 1.2 L0 1.2 Q2 0 0 -1.2Z" fill="#f2ecdf"/>`
+    : `<rect x="-9" y="-3.5" width="14" height="7" rx="3.5" fill="#f2ecdf"/><rect x="2" y="-2" width="3" height="4" rx="1" fill="var(--acc)"/>`;
+  $('map').innerHTML = `${g}${dots}
+    <path class="trail" d="${path}"/>
+    ${st.k === 'train' ? `<path class="ties" d="${path}" pathLength="100"/>` : ''}
+    <path class="rt" d="${path}" pathLength="1"/>
+    <g>${vehicle}<animateMotion dur="1.6s" fill="freeze" rotate="auto" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".6 0 .2 1" path="${path}"/></g>
+    <circle class="halo" cx="${x2}" cy="${y2}" r="6"/>
+    <circle class="end" cx="${x1}" cy="${y1}" r="4.5"/><circle cx="${x1}" cy="${y1}" r="2" fill="var(--ground)"/>
+    <circle class="end" cx="${x2}" cy="${y2}" r="4.5" style="fill:var(--acc)"/>
+    ${lab(a, x1, y1, !leftFirst)}${lab(b, x2, y2, leftFirst)}`;
+}
+
+function flapText(el, text) {
+  el.innerHTML = [...text].map((ch, i) => `<span class="flap" style="animation-delay:${i * 22}ms">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('');
+}
+
+function barcode(seed) {
+  let h = 2166136261, bars = '', y = 4;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  while (y < 116) {
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    const w = 1 + ((h >>> 3) & 3), gap = 1 + ((h >>> 7) & 1);
+    bars += `<rect x="0" y="${y}" width="34" height="${w}" fill="#f2ecdf"/>`;
+    y += w + gap + 1;
+  }
+  $('barcode').innerHTML = bars;
+}
+
+function setMode(k) {
+  st.k = k; st.c.clear(); st.n = []; st.p = 0;
+  document.body.classList.toggle('flight', k === 'flight');
+  $('m-train').setAttribute('aria-pressed', k === 'train');
+  $('m-flight').setAttribute('aria-pressed', k === 'flight');
+  const opts = PLACES[k].map(p => `<option value="${p[0]}">${esc(p[1])}${k === 'flight' ? ' · ' + p[0] : ''}</option>`).join('');
+  $('from').innerHTML = opts; $('to').innerHTML = opts;
+  [st.f, st.t] = DEFAULTS[k];
+  $('from').value = st.f; $('to').value = st.t;
+  const T = k === 'train';
+  $('kind-l').textContent = T ? "Poyezd yo'nalishi" : "Aviareys yo'nalishi";
+  $('cls-title').innerHTML = (T ? 'Vagon turi' : 'Klass') + ' <em>ixtiyoriy</em>';
+  $('p-cls-l').textContent = T ? 'Vagon' : 'Klass';
+  $('trip-title').innerHTML = (T ? 'Poyezd raqami' : 'Reys raqami') + ' <em>ixtiyoriy</em>';
+  $('trip-hint').textContent = T ? "Faqat ma'lum poyezdlar kerak bo'lsa, masalan 768F." : "Faqat ma'lum reyslar kerak bo'lsa, masalan HY51.";
+  $('trip').placeholder = T ? '768F' : 'HY51';
+  $('price').max = PMAX[k]; $('price').value = 0; $('price-max').textContent = money(PMAX[k]);
+  $('p-via').innerHTML = T
+    ? '<path d="M2 10h50"/><path d="M8 6v8M16 6v8M24 6v8M32 6v8M40 6v8M48 6v8" stroke-width="1"/>'
+    : '<path d="M2 14 Q27 -4 52 14" stroke-dasharray="2 3"/><circle cx="52" cy="14" r="2" fill="currentColor"/>';
+  if (tg) { try { tg.setHeaderColor(T ? '#06291f' : '#0b1440'); tg.setBackgroundColor(getComputedStyle(document.body).backgroundColor); } catch (e) {} }
+  renderClasses(); renderTrips(); renderPrice(); renderRoute(); render();
+}
+
+function renderRoute() {
+  const a = place(st.k, st.f), b = place(st.k, st.t);
+  const h = $('route-title');
+  h.innerHTML = '<span id="rt-a"></span><span class="arr">→</span><span id="rt-b"></span>';
+  flapText($('rt-a'), a[1]); flapText($('rt-b'), b[1]);
+  drawMap();
+  barcode(st.k + st.f + st.t);
+}
+
+function renderDates() {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  let html = '', month = -1;
+  for (let i = 0; i < DAYS_AHEAD; i++) {
+    const d = new Date(today); d.setDate(today.getDate() + i);
+    if (d.getMonth() !== month) { month = d.getMonth(); html += `<span class="mon">${MON3[month]}</span>`; }
+    const v = iso(d), we = d.getDay() === 0 || d.getDay() === 6;
+    html += `<button type="button" class="day${we ? ' we' : ''}" data-d="${v}" aria-pressed="${st.d.has(v)}" aria-label="${d.getDate()}-${MONTHS[d.getMonth()]}"><small>${i === 0 ? 'Bugun' : WD[d.getDay()]}</small><b>${d.getDate()}</b></button>`;
+  }
+  $('dates').innerHTML = html;
+}
+function renderClasses() {
+  $('classes').innerHTML = CLASSES[st.k].map(c => `<button type="button" class="opt" data-c="${esc(c)}" aria-pressed="${st.c.has(c)}">${esc(c)}</button>`).join('');
+}
+function renderTrips() {
+  $('trips').innerHTML = st.n.map((t, i) => `<button type="button" class="tag" data-i="${i}" aria-label="№${esc(t)} ni olib tashlash">№${esc(t)}<span>×</span></button>`).join('');
+}
+function renderPrice() {
+  const r = $('price'), pct = (st.p / +r.max) * 100;
+  r.style.setProperty('--p', pct + '%');
+  $('price-v').innerHTML = st.p ? `≤ ${grp(st.p)}<small>so'm</small>` : "Farqi yo'q";
+}
+
+function validate() {
+  if (st.f === st.t) return "Qayerdan va qayerga bir xil bo'lmasin";
+  if (!st.d.size) return 'Kamida bitta sana tanlang';
+  return '';
+}
+
+function render() {
+  const a = place(st.k, st.f), b = place(st.k, st.t);
+  $('p-from').textContent = a[2]; $('p-to').textContent = b[2];
+  $('p-from-n').textContent = a[1]; $('p-to-n').textContent = b[1];
+  $('p-kind').textContent = (st.k === 'train' ? 'Poyezd' : 'Samolyot') + ' · kuzatuv';
+  const ds = [...st.d].sort();
+  $('p-n').textContent = ds.length + ' sana';
+  $('d-count').textContent = ds.length ? `${ds.length} / ${MAX_DATES} tanlandi` : `${MAX_DATES} tagacha`;
+  $('p-dates').textContent = ds.length ? ds.map(v => +v.slice(8) + ' ' + MON3[+v.slice(5, 7) - 1].toLowerCase()).join(', ') : '—';
+  $('p-cls').textContent = st.c.size ? [...st.c].join(', ') : 'Hammasi';
+  $('p-price').textContent = st.p ? '≤ ' + money(st.p) : "Farqi yo'q";
+  const ok = validate() === '';
+  const label = ds.length > 1 ? `${ds.length} ta sanani kuzatish` : 'Kuzatishni boshlash';
+  $('go').disabled = !ok; $('go-t').textContent = label;
+  if (tg) {
+    tg.MainButton.setParams({ text: label, color: st.k === 'train' ? '#0b3a2d' : '#14225e', text_color: '#f2ecdf' });
+    ok ? tg.MainButton.enable() : tg.MainButton.disable();
+  }
+}
+
+function submit() {
+  const e = validate();
+  $('err').textContent = e;
+  if (e) { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('error'); return; }
+  const data = { a: 'add', k: st.k, f: st.f, t: st.t, d: [...st.d].sort(), c: [...st.c], n: st.n, p: st.p || null };
+  if (tg) { tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('success'); tg.sendData(JSON.stringify(data)); }
+  else $('err').textContent = 'Bu sahifa Telegram ichida ochilganda ishlaydi.';
+}
+
+// ---- hodisalar
+$('m-train').onclick = () => setMode('train');
+$('m-flight').onclick = () => setMode('flight');
+$('from').onchange = e => { st.f = e.target.value; renderRoute(); render(); };
+$('to').onchange = e => { st.t = e.target.value; renderRoute(); render(); };
+$('swap').onclick = () => { [st.f, st.t] = [st.t, st.f]; $('from').value = st.f; $('to').value = st.t; renderRoute(); render(); };
+$('dates').onclick = e => {
+  const b = e.target.closest('.day'); if (!b) return;
+  const v = b.dataset.d;
+  if (st.d.has(v)) st.d.delete(v);
+  else if (st.d.size >= MAX_DATES) { $('err').textContent = `Ko'pi bilan ${MAX_DATES} ta sana`; return; }
+  else st.d.add(v);
+  b.setAttribute('aria-pressed', st.d.has(v)); $('err').textContent = '';
+  tg && tg.HapticFeedback && tg.HapticFeedback.selectionChanged();
+  render();
+};
+$('classes').onclick = e => {
+  const b = e.target.closest('.opt'); if (!b) return;
+  const c = b.dataset.c; st.c.has(c) ? st.c.delete(c) : st.c.add(c);
+  b.setAttribute('aria-pressed', st.c.has(c)); render();
+};
+const addTrip = () => {
+  const v = $('trip').value.replace(/[^0-9A-Za-zА-Яа-я]/g, '').toUpperCase().slice(0, 8);
+  if (v && !st.n.includes(v) && st.n.length < 10) { st.n.push(v); renderTrips(); }
+  $('trip').value = '';
+};
+$('trip-add').onclick = addTrip;
+$('trip').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addTrip(); } };
+$('trips').onclick = e => { const b = e.target.closest('.tag'); if (!b) return; st.n.splice(+b.dataset.i, 1); renderTrips(); };
+$('price').oninput = e => { st.p = +e.target.value; renderPrice(); render(); };
+$('go').onclick = submit;
+
+function showTab(list) {
+  $('tab-new').setAttribute('aria-selected', !list); $('tab-list').setAttribute('aria-selected', list);
+  $('pane-new').hidden = list; $('pane-list').hidden = !list;
+  if (tg) list ? tg.MainButton.hide() : tg.MainButton.show();
+}
+$('tab-new').onclick = () => showTab(false);
+$('tab-list').onclick = () => showTab(true);
+
+function renderWatches() {
+  $('cnt').textContent = watches.length ? String(watches.length) : '';
+  if (!watches.length) {
+    $('watches').innerHTML = `<div class="empty"><b>Hozircha kuzatuv yo'q</b>"Yangi kuzatuv" bo'limida yo'nalish va sanani tanlang.</div>`;
+    $('del').hidden = true; return;
+  }
+  $('watches').innerHTML = watches.map(w => {
+    const d = new Date(w.d + 'T00:00:00');
+    const k = w.k === 'flight' ? 'flight' : 'train';
+    const extra = [w.c && w.c.length ? w.c.join(', ') : '', w.n && w.n.length ? '№' + w.n.join(', №') : '', w.p ? '≤ ' + money(w.p) : ''].filter(Boolean).join(' · ');
+    return `<label class="w${k === 'flight' ? ' fl' : ''}"><span class="b">
+      <span class="k">${k === 'flight' ? 'Samolyot' : 'Poyezd'} · ${d.getDate()}-${MONTHS[d.getMonth()]}, ${WD[d.getDay()]}</span>
+      <h3>${esc(place(k, w.f)[1])} → ${esc(place(k, w.t)[1])}</h3>${extra ? `<p>${esc(extra)}</p>` : ''}</span>
+      <input type="checkbox" data-id="${+w.i}" aria-label="O'chirish uchun belgilash"></label>`;
+  }).join('');
+}
+$('watches').onchange = () => { $('del').disabled = !document.querySelector('#watches input:checked'); };
+$('del').onclick = () => {
+  const ids = [...document.querySelectorAll('#watches input:checked')].map(i => +i.dataset.id);
+  if (ids.length && tg) tg.sendData(JSON.stringify({ a: 'del', ids }));
+};
+
+if (tg) {
+  tg.ready(); tg.expand();
+  document.documentElement.dataset.theme = tg.colorScheme === 'dark' ? 'dark' : 'light';
+  tg.MainButton.onClick(submit); tg.MainButton.show();
+  $('go').hidden = true;
+}
+renderDates(); setMode('train'); renderWatches();
+}
+</script>
+</body>
+</html>
