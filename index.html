@@ -33,8 +33,11 @@ button{cursor:pointer}
 .seg button{border:0;background:transparent;color:rgba(242,236,223,.75);border-radius:999px;min-height:38px;padding:0 14px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px}
 .seg button[aria-pressed=true]{background:var(--line);color:var(--ground)}
 .seg svg{width:16px;height:16px}
-.map{display:block;width:calc(100% + 32px);margin:6px -16px 0;height:clamp(190px,52vw,300px)}
+.map{display:block;width:calc(100% + 32px);margin:6px -16px 0;height:clamp(200px,58vw,330px)}
 .map .g{stroke:rgba(242,236,223,.07);stroke-width:1}
+.map .uz{fill:rgba(242,236,223,.045);stroke:rgba(242,236,223,.55);stroke-width:1;stroke-linejoin:round}
+.map .uz-glow{fill:none;stroke:rgba(242,236,223,.08);stroke-width:6;stroke-linejoin:round}
+.map .uzl{fill:rgba(242,236,223,.22);font:600 9px Inter,sans-serif;letter-spacing:.35em}
 .map .c{fill:rgba(242,236,223,.45)}
 .map .lbl{fill:rgba(242,236,223,.55);font:500 10px Inter,sans-serif}
 .map .end{fill:var(--line)}
@@ -80,6 +83,11 @@ button{cursor:pointer}
 
 .strip{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 0 8px;margin:0 -16px;padding-inline:16px;scrollbar-width:none}
 .strip::-webkit-scrollbar{display:none}
+.strip-w{position:relative}
+.nav{position:absolute;top:13px;z-index:2;width:36px;height:36px;border-radius:50%;border:1px solid var(--rule);background:var(--card);display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.12);transition:opacity .2s}
+.nav svg{width:16px;height:16px}
+.nav.prev{left:-6px}.nav.next{right:-6px}
+.nav[data-off]{opacity:0;pointer-events:none}
 .mon{flex:none;writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;padding:4px 2px;border-left:1px solid var(--rule)}
 .day{flex:none;width:52px;height:68px;border-radius:14px;border:1px solid var(--rule);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;scroll-snap-align:start;position:relative;transition:background .15s,color .15s}
 .day small{font-size:11px;color:var(--muted);font-weight:500}
@@ -161,7 +169,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
       <button type="button" id="m-flight" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 15.5v-1.7l-8-5V3.5a1.5 1.5 0 0 0-3 0v5.3l-8 5v1.7l8-2.5v5.2l-2 1.5V21l3.5-1 3.5 1v-1.3l-2-1.5V13z"/></svg>Samolyot</button>
     </div>
   </div>
-  <svg class="map" id="map" viewBox="0 0 400 230" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+  <svg class="map" id="map" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
   <div class="route-h">
     <small id="kind-l">Poyezd yo'nalishi</small>
     <h1 id="route-title"></h1>
@@ -188,7 +196,11 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     <div class="blk">
       <h2>Sanalar <em id="d-count">7 tagacha</em></h2>
       <p class="hint">Har bir sana alohida kuzatiladi.</p>
-      <div class="strip" id="dates"></div>
+      <div class="strip-w">
+        <button type="button" class="nav prev" id="d-prev" aria-label="Oldingi sanalar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="strip" id="dates"></div>
+        <button type="button" class="nav next" id="d-next" aria-label="Keyingi sanalar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
     </div>
 
     <div class="blk">
@@ -244,7 +256,10 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 
 <script>
 {
-const tg = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData ? window.Telegram.WebApp : null;
+// Telegram ichidami? Klaviatura tugmasidan ochilganda initData bo'sh bo'ladi, shuning uchun platform bo'yicha aniqlaymiz.
+const TW = window.Telegram && window.Telegram.WebApp;
+const tg = TW && TW.platform && TW.platform !== 'unknown' ? TW : null;
+const BOT = (new URLSearchParams(location.search).get('b') || '').replace(/[^A-Za-z0-9_]/g, '');
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const grp = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
@@ -267,9 +282,11 @@ const MAX_DATES = 7, DAYS_AHEAD = 60;
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const place = (k, code) => PLACES[k].find(p => p[0] === code) || [code, code, code, 66, 40];
 
-// xarita proyeksiyasi: uzunlik 58.5..73.5, kenglik 36.8..43.2
-const X = lon => 16 + (lon - 58.5) / 15 * 368;
-const Y = lat => 214 - (lat - 36.8) / 6.4 * 200;
+// xarita proyeksiyasi (41° kenglikda to'g'ri nisbat): butun O'zbekiston sig'adi
+const X = lon => 200 + (lon - 64.6) * 18.5;
+const Y = lat => 120 - (lat - 41.35) * 24.5;
+// O'zbekiston chegarasi (Natural Earth asosida, soddalashtirilgan), shu proyeksiyada
+const UZ = "M88.8 16.2L40.9 30.5L40.9 120.8L60.0 122.2L60.6 120.7L62.4 119.3L61.0 119.5L60.3 118.3L59.9 114.6L58.9 112.0L58.7 108.7L59.9 106.1L61.7 105.6L63.5 101.9L66.9 99.9L69.4 99.8L71.7 100.4L73.2 99.6L75.4 99.8L74.9 98.7L75.1 97.9L76.6 98.1L76.9 94.9L76.1 93.5L76.3 92.8L77.2 93.2L78.3 91.8L79.2 91.8L80.2 93.2L81.8 92.6L84.2 93.3L84.9 94.1L85.4 96.9L87.0 97.0L87.4 96.1L85.6 95.1L83.5 90.5L81.9 90.0L80.7 88.4L83.8 87.2L86.8 88.1L88.6 88.0L89.1 86.9L88.8 86.5L89.8 86.0L89.5 84.5L95.2 90.9L97.3 91.6L99.3 91.1L100.2 91.5L101.7 94.7L104.7 96.9L111.4 97.6L111.8 96.5L115.1 98.9L115.2 100.0L114.4 99.7L114.1 100.4L115.3 101.1L115.8 102.5L115.7 103.8L113.9 104.4L114.3 105.5L115.3 105.3L115.7 106.1L120.9 109.8L120.1 110.0L116.8 108.7L116.1 110.3L117.9 113.0L118.1 114.5L116.8 115.3L116.4 118.2L118.8 120.2L123.9 123.2L129.9 122.2L133.2 122.6L134.0 123.1L134.0 122.0L134.9 123.3L135.1 122.9L135.8 123.9L137.8 125.0L139.6 124.9L140.7 123.7L141.3 121.5L144.6 121.9L149.7 125.8L150.1 127.1L151.4 128.4L152.0 131.3L151.7 132.8L154.1 138.6L156.2 141.1L158.5 142.4L158.0 143.8L159.0 144.9L159.3 150.5L160.5 153.9L180.6 168.4L183.3 170.9L183.4 172.0L192.0 178.5L193.8 178.5L194.9 177.8L198.8 181.9L204.4 185.6L208.2 187.1L210.6 189.7L217.3 194.8L223.0 195.8L224.5 195.3L225.6 196.5L226.5 196.5L228.1 197.6L230.4 198.3L231.8 200.3L233.3 201.3L235.7 201.1L237.2 201.5L238.6 203.3L238.5 204.0L237.5 204.6L235.9 207.3L235.7 212.3L237.9 215.7L235.5 217.2L238.3 218.7L238.6 218.0L242.2 217.8L243.2 216.8L245.3 217.3L246.6 218.4L246.5 219.8L248.0 220.4L249.2 222.0L253.2 220.7L253.4 219.8L255.2 221.5L255.4 220.7L256.0 221.2L258.2 221.2L258.9 222.4L260.1 219.0L259.5 216.2L260.3 213.3L263.0 209.4L265.3 204.8L265.3 203.8L267.2 203.7L267.8 204.5L268.3 202.0L270.0 200.1L270.4 197.2L269.8 196.1L268.6 196.0L268.3 194.2L267.3 194.3L265.3 192.0L264.1 192.4L265.1 190.5L264.2 189.0L264.5 186.4L263.9 184.5L265.2 184.1L264.2 182.1L266.0 181.7L266.7 179.4L265.3 178.5L265.4 177.8L264.8 177.1L263.4 177.4L262.7 176.8L260.6 177.5L257.4 177.5L256.8 173.9L256.3 174.1L255.2 173.0L254.1 173.2L250.6 171.8L251.0 170.6L250.6 170.1L253.0 169.7L253.5 167.7L251.7 164.6L253.2 164.4L252.8 163.5L256.0 162.8L257.5 161.4L258.6 161.9L259.2 161.6L264.0 163.6L269.8 164.6L273.0 164.3L272.8 163.3L274.3 161.9L274.5 160.9L273.8 159.7L274.6 158.6L274.6 156.7L275.4 157.0L276.3 156.6L277.0 157.4L278.3 156.2L278.1 153.3L278.6 156.3L279.6 156.2L280.3 155.0L278.5 151.9L280.7 151.4L280.6 150.9L281.3 150.8L281.9 149.4L274.8 151.1L272.7 150.2L272.9 149.5L277.3 148.1L277.7 148.8L278.6 148.6L278.7 148.0L282.2 147.4L287.1 148.5L286.0 145.7L287.1 146.0L287.7 144.5L287.0 144.2L286.2 141.4L286.6 141.1L285.4 139.8L286.3 139.0L287.8 138.8L287.5 135.8L288.6 133.8L291.3 134.2L293.8 137.6L294.8 137.6L296.1 136.0L300.3 135.0L301.6 134.3L302.2 133.0L303.6 132.9L306.8 131.0L306.8 128.6L308.1 127.5L309.5 128.4L312.0 132.0L313.4 133.2L313.0 133.4L314.7 135.3L314.3 135.5L314.0 136.4L313.5 136.3L313.5 137.0L312.9 136.8L310.8 139.2L309.4 139.5L308.9 140.6L306.0 141.7L306.5 143.4L310.6 144.8L310.5 147.1L311.6 148.8L318.2 147.5L317.6 146.0L318.9 146.1L320.8 144.8L322.3 144.6L327.8 146.4L328.0 147.5L329.8 148.0L329.8 146.6L330.8 146.5L331.2 147.1L331.1 148.4L331.9 149.5L333.8 147.9L333.9 147.0L334.8 146.7L336.2 147.1L335.9 146.8L338.0 146.1L336.3 145.4L338.5 143.2L338.6 142.0L339.3 142.1L340.2 141.0L341.5 141.2L341.4 141.8L344.7 143.2L345.1 141.6L344.6 140.6L343.9 140.6L344.7 139.9L344.7 139.3L343.2 138.3L344.4 137.9L345.7 139.4L349.1 140.5L349.3 138.7L351.0 139.0L350.7 138.2L351.5 136.7L352.6 136.6L352.8 135.7L355.1 134.4L357.9 133.9L358.0 132.6L357.1 132.1L355.4 132.4L354.6 133.3L353.0 132.3L348.8 132.2L347.8 131.7L347.0 129.5L346.1 129.3L345.0 127.8L343.4 127.2L340.4 128.6L340.1 128.0L340.8 127.7L340.4 125.9L339.7 125.4L340.2 124.6L338.9 124.8L338.3 125.6L336.9 124.8L335.8 125.1L334.4 123.7L335.6 121.4L334.7 119.8L333.8 119.8L333.1 117.9L332.4 118.3L331.8 117.9L331.9 118.7L331.4 118.8L331.0 118.3L332.1 115.5L331.7 115.1L330.6 116.6L329.5 116.9L330.4 116.8L330.9 118.4L330.0 120.4L329.8 120.1L328.7 121.5L327.2 121.0L326.4 121.4L326.8 124.6L325.7 125.9L325.2 124.4L323.7 125.5L323.5 124.2L322.8 123.9L321.7 123.9L320.7 125.1L319.1 123.9L317.7 124.6L315.6 122.5L314.4 123.8L314.3 119.1L313.3 117.2L310.9 117.4L310.1 118.6L308.9 118.8L305.5 115.9L304.1 116.4L303.0 115.9L303.8 113.5L304.9 113.7L309.0 110.9L312.3 106.3L315.3 105.7L315.9 102.8L318.2 103.3L321.0 100.8L322.5 100.7L323.3 99.1L320.7 97.1L318.8 97.0L318.4 97.8L317.4 97.6L315.5 99.3L314.7 98.9L313.7 99.4L311.6 103.7L310.9 103.9L308.7 101.5L305.9 103.1L306.1 104.7L304.6 105.4L303.3 107.5L301.8 108.1L300.8 109.4L300.2 109.1L299.3 109.6L299.1 110.6L298.0 111.2L297.0 111.0L292.8 112.2L291.4 114.1L291.6 114.6L290.6 115.2L289.8 114.7L288.8 116.1L289.9 117.1L287.9 117.0L287.0 117.9L285.2 117.4L284.2 118.1L284.3 119.1L283.6 119.0L283.2 119.8L282.9 119.3L282.1 119.7L281.9 123.1L281.4 122.8L281.3 123.3L277.7 125.7L276.2 127.7L276.9 128.3L276.4 129.4L274.9 130.0L274.4 129.3L275.3 129.0L274.4 128.5L274.1 127.8L273.4 128.4L272.5 128.2L271.3 129.6L273.7 130.4L273.9 131.9L273.3 133.4L273.6 135.8L274.8 136.0L274.6 137.5L275.2 138.3L273.9 139.1L272.0 139.0L266.8 136.1L264.3 133.7L262.4 132.7L263.1 131.2L264.7 130.1L264.2 129.9L264.5 128.9L263.9 128.2L265.2 127.7L264.3 126.7L263.4 128.1L262.6 127.9L262.2 124.9L260.4 125.2L258.0 124.1L251.1 125.4L239.0 125.1L235.8 107.1L225.8 105.6L225.9 95.3L227.2 95.8L227.7 90.3L227.7 81.1L223.0 83.0L217.8 72.5L210.8 67.4L207.4 62.0L206.1 61.6L198.7 65.6L186.2 64.9L176.9 63.6L151.9 67.2L136.0 49.6L135.5 46.2L134.3 45.8L114.6 30.4L105.2 26.7L97.9 22.5Z";
 
 const st = { k: 'train', f: '', t: '', d: new Set(), c: new Set(), n: [], p: 0 };
 
@@ -287,11 +304,18 @@ function drawMap() {
   const ps = PLACES[st.k];
   const a = place(st.k, st.f), b = place(st.k, st.t);
   let g = '';
-  for (let lon = 60; lon <= 73; lon += 1.5) g += `<line class="g" x1="${X(lon)}" y1="0" x2="${X(lon)}" y2="230"/>`;
-  for (let lat = 37; lat <= 43; lat += 1) g += `<line class="g" x1="0" y1="${Y(lat)}" x2="400" y2="${Y(lat)}"/>`;
+  for (let lon = 56; lon <= 74; lon += 2) g += `<line class="g" x1="${X(lon)}" y1="0" x2="${X(lon)}" y2="240"/>`;
+  for (let lat = 37; lat <= 46; lat += 1) g += `<line class="g" x1="0" y1="${Y(lat)}" x2="400" y2="${Y(lat)}"/>`;
+  g += `<path class="uz-glow" d="${UZ}"/><path class="uz" d="${UZ}"/>`
+    + `<text class="uzl" x="${X(59.2)}" y="${Y(44.1)}">O'ZBEKISTON</text>`;
   const seen = new Set();
-  const ends = [a, b].map(p => [X(p[3]), Y(p[4])]);
-  const clear = (x, y) => ends.every(([ex, ey]) => Math.abs(x - ex) > 60 || Math.abs(y - ey) > 22);
+  // kichik yozuvlar yo'nalish uchlaridagi katta nomlar ustiga tushmasin
+  const x1_ = X(a[3]), x2_ = X(b[3]);
+  const boxes = [[a, x1_ > x2_], [b, x1_ <= x2_]].map(([p, right]) => {
+    const x = X(p[3]), y = Y(p[4]), w = p[1].length * 7.5 + 14;
+    return right ? [x - 6, x + w, y - 24, y + 8] : [x - w, x + 6, y - 24, y + 8];
+  });
+  const clear = (x, y) => boxes.every(([l, r, t, bt]) => x + 50 < l || x > r || y + 6 < t || y - 6 > bt);
   const dots = ps.filter(p => !seen.has(p[1].split(' ')[0]) && seen.add(p[1].split(' ')[0])).map(p => {
     const x = X(p[3]), y = Y(p[4]);
     const name = p[1].split(' ')[0];
@@ -423,13 +447,38 @@ function render() {
   }
 }
 
+// Ma'lumotni botga yuborish.
+// Pastdagi klaviatura tugmasidan ochilgan bo'lsa: sendData.
+// "Open" (menyu) tugmasidan ochilgan bo'lsa sendData ishlamaydi, shuning uchun t.me/bot?start=QISQA_KOD.
+const B62 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const b62 = (n, w) => { let o = ''; for (let i = 0; i < w; i++) { o = B62[n % 62] + o; n = Math.floor(n / 62); } return o; };
+const EPOCH = Date.UTC(2026, 0, 1);
+function shortCode(data) {
+  if (data.a === 'del') return 'd' + data.ids.map(i => b62(i, i < 62 ? 1 : i < 3844 ? 2 : 3)).join('-');
+  const codes = PLACES[data.k].map(p => p[0]);
+  const days = data.d.map(v => (Date.UTC(+v.slice(0, 4), +v.slice(5, 7) - 1, +v.slice(8)) - EPOCH) / 864e5);
+  const mask = CLASSES[data.k].reduce((m, c, i) => m | (data.c.includes(c) ? 1 << i : 0), 0);
+  const trips = data.n.map(t => t.replace(/\D/g, '')).filter(Boolean);
+  return 'a' + (data.k === 'train' ? 't' : 'f') + B62[codes.indexOf(data.f)] + B62[codes.indexOf(data.t)] + B62[days.length]
+    + days.map(d => b62(d, 2)).join('') + B62[mask] + b62(Math.min(Math.round((data.p || 0) / 1000), 238327), 3) + trips.join('-');
+}
+function send(data) {
+  if (!tg) { $('err').textContent = 'Bu sahifa Telegram ichida ochilganda ishlaydi.'; return false; }
+  if (!tg.initData) { tg.sendData(JSON.stringify(data)); return true; }
+  if (!BOT) { $('err').textContent = "Botga /start yozib, qaytadan oching."; return false; }
+  const code = shortCode(data);
+  if (code.length > 64) { $('err').textContent = data.a === 'del' ? "Bir martada kamroq tanlang." : "Reys raqamlari juda ko'p, kamroq qoldiring."; return false; }
+  tg.openTelegramLink('https://t.me/' + BOT + '?start=' + code);
+  setTimeout(() => tg.close(), 300);
+  return true;
+}
+
 function submit() {
   const e = validate();
   $('err').textContent = e;
   if (e) { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('error'); return; }
   const data = { a: 'add', k: st.k, f: st.f, t: st.t, d: [...st.d].sort(), c: [...st.c], n: st.n, p: st.p || null };
-  if (tg) { tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('success'); tg.sendData(JSON.stringify(data)); }
-  else $('err').textContent = 'Bu sahifa Telegram ichida ochilganda ishlaydi.';
+  if (send(data) && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
 }
 
 // ---- hodisalar
@@ -448,6 +497,25 @@ $('dates').onclick = e => {
   tg && tg.HapticFeedback && tg.HapticFeedback.selectionChanged();
   render();
 };
+// Kompyuterda sichqoncha g'ildiragi va strelkalar bilan sanalarni surish
+const strip = $('dates');
+const navState = () => {
+  const max = strip.scrollWidth - strip.clientWidth - 2;
+  $('d-prev').toggleAttribute('data-off', strip.scrollLeft <= 2);
+  $('d-next').toggleAttribute('data-off', strip.scrollLeft >= max);
+};
+$('d-prev').onclick = () => strip.scrollBy({ left: -strip.clientWidth * 0.8, behavior: 'smooth' });
+$('d-next').onclick = () => strip.scrollBy({ left: strip.clientWidth * 0.8, behavior: 'smooth' });
+strip.addEventListener('scroll', navState, { passive: true });
+strip.addEventListener('wheel', e => {
+  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); strip.scrollLeft += e.deltaY; }
+}, { passive: false });
+let drag = null;
+strip.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') drag = { x: e.clientX, l: strip.scrollLeft, moved: false }; });
+window.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 4) drag.moved = true; strip.scrollLeft = drag.l - dx; });
+window.addEventListener('pointerup', () => { if (drag && drag.moved) strip.addEventListener('click', ev => ev.stopPropagation(), { capture: true, once: true }); drag = null; });
+window.addEventListener('resize', navState);
+
 $('classes').onclick = e => {
   const b = e.target.closest('.opt'); if (!b) return;
   const c = b.dataset.c; st.c.has(c) ? st.c.delete(c) : st.c.add(c);
@@ -491,7 +559,7 @@ function renderWatches() {
 $('watches').onchange = () => { $('del').disabled = !document.querySelector('#watches input:checked'); };
 $('del').onclick = () => {
   const ids = [...document.querySelectorAll('#watches input:checked')].map(i => +i.dataset.id);
-  if (ids.length && tg) tg.sendData(JSON.stringify({ a: 'del', ids }));
+  if (ids.length) send({ a: 'del', ids });
 };
 
 if (tg) {
@@ -500,7 +568,7 @@ if (tg) {
   tg.MainButton.onClick(submit); tg.MainButton.show();
   $('go').hidden = true;
 }
-renderDates(); setMode('train'); renderWatches();
+renderDates(); setMode('train'); renderWatches(); navState();
 }
 </script>
 </body>
